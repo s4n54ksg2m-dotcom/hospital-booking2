@@ -1,0 +1,70 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Hospital {
+  id        Int       @id @default(autoincrement())
+  name      String
+  address   String
+  phone     String
+  doctors   Doctor[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Procedure {
+  id          Int           @id @default(autoincrement())
+  name        String
+  description String?
+  duration    Int           // в минутах
+  price       Float
+  doctors     DoctorProcedure[]
+  appointments Appointment[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Doctor {
+  id             Int             @id @default(autoincrement())
+  name           String
+  specialization String
+  hospitalId     Int
+  hospital       Hospital        @relation(fields: [hospitalId], references: [id])
+  procedures     DoctorProcedure[]
+  appointments   Appointment[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+model DoctorProcedure {
+  id          Int      @id @default(autoincrement())
+  doctorId    Int
+  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  procedureId Int
+  procedure   Procedure @relation(fields: [procedureId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, procedureId])
+}
+
+model Appointment {
+  id           Int       @id @default(autoincrement())
+  patientName  String
+  patientPhone String
+  procedureId  Int
+  procedure    Procedure @relation(fields: [procedureId], references: [id])
+  doctorId     Int
+  doctor       Doctor    @relation(fields: [doctorId], references: [id])
+  hospitalId   Int
+  date         DateTime
+  status       String    @default("scheduled") // scheduled, completed, cancelled
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([doctorId, date])
+  @@index([procedureId, date])
+}
